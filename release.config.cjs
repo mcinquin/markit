@@ -1,3 +1,7 @@
+const {
+  devDependencyReleaseAnalyzer,
+} = require("./scripts/lib/release-dependency-rules.cjs");
+
 /** @type {import('semantic-release').GlobalConfig} */
 module.exports = {
   branches: ["main"],
@@ -6,12 +10,18 @@ module.exports = {
       "@semantic-release/commit-analyzer",
       {
         preset: "angular",
+        // Les deps de prod et l'image de base (chore(deps)) déclenchent un
+        // patch. Les deps-dev ne déclenchent rien : jamais exécutées en prod.
+        // Les GitHub Actions (ci(deps)) ne déclenchent rien non plus.
         releaseRules: [
           { type: "chore", scope: "deps", release: "patch" },
-          { type: "chore", scope: "deps-dev", release: "patch" },
+          { type: "chore", scope: "deps-dev", release: false },
         ],
       },
     ],
+    // Exception : devDeps qui changent l'image (Tailwind/PostCSS, CLI Prisma)
+    // → patch. Cf. scripts/lib/release-dependency-rules.cjs.
+    devDependencyReleaseAnalyzer,
     [
       "@semantic-release/release-notes-generator",
       {

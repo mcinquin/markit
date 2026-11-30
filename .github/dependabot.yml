@@ -43,8 +43,10 @@ updates:
     labels:
       - dependencies
       - github-actions
+    # ci(deps) au lieu de chore(deps) : les actions n'entrent pas dans l'image
+    # Docker, donc pas de release (cf. release.config.cjs).
     commit-message:
-      prefix: "chore"
+      prefix: "ci"
       include: "scope"
 
   # ── Docker (Dockerfile, y compris digests sha256) ───────────────────────────
