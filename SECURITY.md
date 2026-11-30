@@ -22,8 +22,7 @@ Do not open a public issue for a security problem. Contact the repository mainta
 | Passwords | **bcrypt** (cost 12) | Resistant to rainbow tables |
 | JWT sessions | Signed with `NEXTAUTH_SECRET`, 7 days | Token invalidated if the secret changes |
 | API authorization | Team membership checks | Protection against IDOR |
-| Socket.io auth | NextAuth JWT verified server-side | `userName` resolved on the server |
-| Socket.io CORS | Restricted to `NEXTAUTH_URL` in prod | `*` only in dev |
+| Realtime auth | NextAuth session + board access checked on the SSE stream | `userName` resolved on the server |
 | CSP | Separate for dev/prod, no `unsafe-eval` in prod | Helps mitigate XSS |
 | X-Frame-Options | `SAMEORIGIN` | Anti-clickjacking |
 | X-Content-Type-Options | `nosniff` | Anti-MIME sniffing |

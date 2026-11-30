@@ -99,7 +99,7 @@ body:
         - Boards
         - Phrases
         - Play
-        - Realtime (Socket.io)
+        - Realtime (live sync)
         - Admin
         - Auth
         - Account

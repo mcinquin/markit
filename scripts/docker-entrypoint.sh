@@ -28,6 +28,11 @@ if [ -z "${DATABASE_URL:-}" ]; then
   )"
 fi
 
+# CLI Prisma appelée directement (pas de node_modules/.bin dans l'image).
+prisma_cli() {
+  node ./node_modules/prisma/build/index.js "$@"
+}
+
 baseline_and_sync() {
   echo "[markit] BDD déjà peuplée sans historique Prisma (P3005) — baseline…"
   echo "[markit] Les migrations existantes sont marquées comme appliquées, puis le schéma est synchronisé."
@@ -35,16 +40,16 @@ baseline_and_sync() {
     [ -d "$migration_dir" ] || continue
     migration_name=$(basename "$migration_dir")
     echo "[markit]   resolve --applied ${migration_name}"
-    ./node_modules/.bin/prisma migrate resolve --applied "$migration_name" || true
+    prisma_cli migrate resolve --applied "$migration_name" || true
   done
   echo "[markit] Synchronisation du schéma (db push)…"
-  ./node_modules/.bin/prisma db push --skip-generate
+  prisma_cli db push --skip-generate
 }
 
 apply_migrations() {
   migrate_log=$(mktemp)
   set +e
-  ./node_modules/.bin/prisma migrate deploy >"$migrate_log" 2>&1
+  prisma_cli migrate deploy >"$migrate_log" 2>&1
   status=$?
   set -e
   cat "$migrate_log"
@@ -67,11 +72,11 @@ if [ -d prisma/migrations ] && [ -n "$(ls -A prisma/migrations 2>/dev/null || tr
   apply_migrations
 else
   echo "[markit] Pas de migrations — synchronisation du schéma (db push)…"
-  ./node_modules/.bin/prisma db push --skip-generate
+  prisma_cli db push --skip-generate
 fi
 
 echo "[markit] Seed (phrases + admin si configuré)…"
-if ! ./node_modules/.bin/prisma db seed; then
+if ! prisma_cli db seed; then
   echo "[markit] ERREUR: le seed a échoué (vérifiez ADMIN_EMAIL / ADMIN_PASSWORD)" >&2
   exit 1
 fi

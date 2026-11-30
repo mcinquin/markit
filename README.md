@@ -12,7 +12,7 @@ More detail (architecture, Docker production, CI, backups): [Wiki](https://githu
 
 - **Teams** — create a team, invite with a code, roles `OWNER` / `ADMIN` / `MEMBER`
 - **Boards** — configurable size (2×2–10×10), optional FREE center, phrase bank + custom phrases
-- **Live play** — shared board via Socket.io, instant cell checks, auto bingo + confetti
+- **Live play** — shared board via Server-Sent Events, instant cell checks, auto bingo + confetti
 - **History** — past boards with date and completion rate
 - **Admin** — users and invite codes
 

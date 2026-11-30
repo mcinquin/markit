@@ -39,8 +39,8 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data: https:",
-      // Socket.io utilise des WebSockets — on autorise wss: (prod) et ws: (dev)
-      isProd ? "connect-src 'self' wss:" : "connect-src 'self' wss: ws:",
+      // Temps réel en SSE (same-origin) ; ws: en dev pour le HMR
+      isProd ? "connect-src 'self'" : "connect-src 'self' ws:",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
