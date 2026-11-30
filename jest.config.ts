@@ -2,7 +2,7 @@ import type { Config } from "jest";
 
 const shared = {
   preset: "ts-jest",
-  roots: ["<rootDir>/src"],
+  roots: ["<rootDir>/src", "<rootDir>/scripts"],
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
   },
