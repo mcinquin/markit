@@ -5,30 +5,27 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { motion, AnimatePresence } from "framer-motion";
-import type { Socket } from "socket.io-client";
 import { apiRequest } from "@/lib/api-client";
 import { getFreeCenterPosition, getPatternMessage } from "@/lib/bingo";
 import type { PlayCard, PlayCell } from "@/lib/data";
-import type { BingoAchievedEvent, CellUpdatedEvent } from "@/lib/realtime";
+import type { OnlineMember } from "@/lib/realtime";
 import { BingoCell } from "./bingo-cell";
 import { getCardPatterns, getCheckedCellIds, setCellChecked } from "./card-state";
+import { useCardEvents } from "./use-card-events";
 import { useWindowSize } from "./use-window-size";
 
 const Confetti = dynamic(() => import("react-confetti"), { ssr: false });
 
 const CELEBRATION_MS = 4500;
-const FALLBACK_POLL_MS = 3000;
 const MAX_VISIBLE_MEMBERS = 4;
 const CONFETTI_COLORS = ["#0F9F93", "#F5C518", "#FFF4C2", "#C5F5EF", "#F59E0B", "#334155"];
-
-type OnlineMember = { id: string; name: string };
 
 type Props = {
   initialCard: PlayCard;
   currentUser: { id: string; name: string | null };
 };
 
-/** Écran de jeu temps réel (Socket.io + polling de secours si le WebSocket tombe). */
+/** Écran de jeu temps réel (Server-Sent Events + polling de secours si le flux tombe). */
 export function PlayClient({ initialCard, currentUser }: Props) {
   const t = useTranslations("play");
   const tApi = useTranslations("apiClient");
@@ -39,7 +36,6 @@ export function PlayClient({ initialCard, currentUser }: Props) {
   const [onlineMembers, setOnlineMembers] = useState<OnlineMember[]>([]);
   const [error, setError] = useState("");
   const windowSize = useWindowSize();
-  const socketRef = useRef<Socket | null>(null);
   const hideBingoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const freeCenterPos = getFreeCenterPosition(card);
@@ -61,60 +57,22 @@ export function PlayClient({ initialCard, currentUser }: Props) {
     if (result.ok) setCard(result.data);
   }, [cardId]);
 
-  useEffect(() => {
-    let cancelled = false;
-    let socket: Socket | null = null;
-
-    const joinRoom = () => socket?.emit("join-card", { cardId });
-
-    const onCellUpdated = ({ cellId, checked, userName }: CellUpdatedEvent) => {
+  useCardEvents(cardId, {
+    onCellUpdated: ({ cellId, checked, userName }) => {
       setCard((prev) => setCellChecked(prev, cellId, checked ? { name: userName } : null));
-    };
-    const onBingoAchieved = ({ userName }: BingoAchievedEvent) => celebrateBingo(userName);
+    },
+    onBingoAchieved: ({ userName }) => celebrateBingo(userName),
+    onMembersUpdated: setOnlineMembers,
+    onResync: () => void refreshCard(),
+  });
 
-    void import("@/lib/socket").then(({ getSocket }) => {
-      if (cancelled) return;
-      socket = getSocket();
-      socketRef.current = socket;
-
-      socket.on("connect", joinRoom);
-      socket.on("cell-updated", onCellUpdated);
-      socket.on("members-updated", setOnlineMembers);
-      socket.on("bingo-achieved", onBingoAchieved);
-
-      // Singleton déjà connecté : rejoindre immédiatement
-      if (socket.connected) joinRoom();
-      else socket.connect();
-    });
-
-    const pollTimer = setInterval(() => {
-      if (document.visibilityState === "hidden" || socketRef.current?.connected) return;
-      void refreshCard();
-    }, FALLBACK_POLL_MS);
-
-    const onVisible = () => {
-      if (document.visibilityState !== "visible") return;
-      if (socketRef.current?.connected) joinRoom();
-      else void refreshCard();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-
-    return () => {
-      cancelled = true;
-      clearInterval(pollTimer);
-      document.removeEventListener("visibilitychange", onVisible);
-      if (socket) {
-        socket.emit("leave-card", { cardId });
-        socket.off("connect", joinRoom);
-        socket.off("cell-updated", onCellUpdated);
-        socket.off("members-updated", setOnlineMembers);
-        socket.off("bingo-achieved", onBingoAchieved);
-      }
-      socketRef.current = null;
+  useEffect(
+    () => () => {
       if (hideBingoTimer.current) clearTimeout(hideBingoTimer.current);
       hideBingoTimer.current = null;
-    };
-  }, [cardId, celebrateBingo, refreshCard]);
+    },
+    []
+  );
 
   async function handleCellClick(cell: PlayCell) {
     if (cell.position === freeCenterPos) return;
