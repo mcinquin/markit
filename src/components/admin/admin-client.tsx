@@ -160,10 +160,7 @@ export function AdminClient({ initialUsers, initialInvites }: Props) {
                     {user.teams.length > 0 ? (
                       <div className="mt-2 flex flex-wrap gap-2">
                         {user.teams.map(({ role, team }) => (
-                          <span
-                            key={team.id}
-                            className="chip"
-                          >
+                          <span key={team.id} className="chip gap-1.5">
                             <span className="text-accent">{isTeamRole(role) ? tRoles(role) : role}</span>
                             {team.name}
                           </span>
