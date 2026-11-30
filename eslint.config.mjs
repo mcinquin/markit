@@ -27,7 +27,6 @@ const eslintConfig = defineConfig([
     "postcss.config.js",
     "release.config.cjs",
     "scripts/**",
-    "server.js",
   ]),
 ]);
 
