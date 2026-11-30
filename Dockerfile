@@ -24,10 +24,12 @@ RUN npx prisma generate
 RUN --mount=type=cache,target=/app/.next/cache \
   npm run build
 
-# Le runner copie node_modules (custom server + CLI Prisma de l'entrypoint) :
-# on retire les devDeps (lint, tests, release…) qui n'ont rien à faire en prod.
-# Le client généré (node_modules/.prisma) n'est pas touché par le prune.
-RUN npm prune --omit=dev --ignore-scripts --no-audit --no-fund
+# L'app tourne sur le build standalone (dépendances tracées par Next). Les
+# migrations et le seed de l'entrypoint ont besoin de la CLI Prisma, absente
+# de ce traçage : on extrait sa fermeture de dépendances de prod, d'après le
+# lockfile, avec le client généré (node_modules/.prisma).
+RUN node scripts/docker-copy-deps.mjs /app/.docker-tools \
+  prisma @prisma/client @prisma/adapter-pg bcryptjs dotenv
 
 # ── Étape 3 : image de production ─────────────────────────────────────────────
 FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS runner
@@ -44,17 +46,14 @@ ENV HOSTNAME=0.0.0.0
 RUN addgroup --system --gid 1111 markit \
  && adduser  --system --uid 1111 --ingroup markit markit
 
-# Custom server (server.js + Socket.io) : on lance notre server.js avec le
-# node_modules de prod (pruné). Du build standalone, seul .next est utile :
-# son server.js, son package.json et son node_modules seraient écrasés.
+# Serveur standalone de Next.js (server.js, package.json, node_modules tracé),
+# complété par les outils Prisma de l'entrypoint (paquets complets, en surcouche).
 COPY --from=builder --chown=markit:markit /app/public ./public
-COPY --from=builder --chown=markit:markit /app/.next/standalone/.next ./.next
+COPY --from=builder --chown=markit:markit /app/.next/standalone ./
 COPY --from=builder --chown=markit:markit /app/.next/static ./.next/static
+COPY --from=builder --chown=markit:markit /app/.docker-tools/node_modules ./node_modules
 COPY --from=builder --chown=markit:markit /app/prisma ./prisma
 COPY --from=builder --chown=markit:markit /app/prisma.config.ts ./prisma.config.ts
-COPY --from=builder --chown=markit:markit /app/server.js ./server.js
-COPY --from=builder --chown=markit:markit /app/package.json ./package.json
-COPY --from=builder --chown=markit:markit /app/node_modules ./node_modules
 COPY --from=builder --chmod=755 /app/scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 RUN rm -rf \
