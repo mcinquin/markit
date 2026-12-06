@@ -10,11 +10,13 @@ import type { AdminInvite, AdminUser } from "@/types";
 type Tab = "users" | "invites";
 
 type Props = {
+  /** Admin connecté : son propre compte n'est pas supprimable. */
+  currentUserId: string;
   initialUsers: AdminUser[];
   initialInvites: AdminInvite[];
 };
 
-export function AdminClient({ initialUsers, initialInvites }: Props) {
+export function AdminClient({ currentUserId, initialUsers, initialInvites }: Props) {
   const t = useTranslations("admin");
   const tCommon = useTranslations("common");
   const tRoles = useTranslations("roles");
@@ -22,7 +24,8 @@ export function AdminClient({ initialUsers, initialInvites }: Props) {
   const format = useFormatter();
   const [activeTab, setActiveTab] = useState<Tab>("users");
   const [invites, setInvites] = useState(initialInvites);
-  const [users] = useState(initialUsers);
+  const [users, setUsers] = useState(initialUsers);
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [validityDays, setValidityDays] = useState(7);
   const [creating, setCreating] = useState(false);
@@ -67,6 +70,23 @@ export function AdminClient({ initialUsers, initialInvites }: Props) {
       return;
     }
     setInvites((prev) => prev.filter((inv) => inv.id !== id));
+  }
+
+  async function deleteUser(user: AdminUser) {
+    if (!confirm(t("confirmDeleteUser", { name: user.name ?? user.email }))) return;
+    setError("");
+    setDeletingUserId(user.id);
+    const result = await apiRequest(`/api/admin/users/${encodeURIComponent(user.id)}`, {
+      method: "DELETE",
+      fallbackError: t("deleteUserFailed"),
+      networkError: tApi("network"),
+    });
+    setDeletingUserId(null);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setUsers((prev) => prev.filter((u) => u.id !== user.id));
   }
 
   function getInviteUrl(token: string) {
@@ -170,6 +190,17 @@ export function AdminClient({ initialUsers, initialInvites }: Props) {
                       <p className="mt-2 text-xs italic text-ink-faint">{t("noTeam")}</p>
                     )}
                   </div>
+                  {user.id !== currentUserId && (
+                    <button
+                      type="button"
+                      onClick={() => void deleteUser(user)}
+                      disabled={deletingUserId === user.id}
+                      aria-label={t("deleteUserLabel", { name: user.name ?? user.email })}
+                      className="btn-danger flex-shrink-0 py-1.5 px-3 text-sm"
+                    >
+                      {deletingUserId === user.id ? "…" : tCommon("delete")}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

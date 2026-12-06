@@ -5,6 +5,7 @@ import {
   canManagePhrases,
   canRegenerateInviteCode,
   canRemoveMember,
+  getUserDeletionBlocker,
   hasTeamRole,
   type TeamActor,
 } from "@/lib/authz-rules";
@@ -132,5 +133,19 @@ describe("canRegenerateInviteCode", () => {
     expect(canRegenerateInviteCode(actor("ADMIN"))).toBe(false);
     expect(canRegenerateInviteCode(actor("OWNER"))).toBe(true);
     expect(canRegenerateInviteCode(actor(null, true))).toBe(true);
+  });
+});
+
+describe("getUserDeletionBlocker", () => {
+  it("autorise la suppression d'un autre compte sans équipe orpheline", () => {
+    expect(getUserDeletionBlocker("me", { id: "other", soleOwnerTeamCount: 0 })).toBeNull();
+  });
+
+  it("interdit de supprimer son propre compte", () => {
+    expect(getUserDeletionBlocker("me", { id: "me", soleOwnerTeamCount: 0 })).toBe("cannotDeleteSelf");
+  });
+
+  it("interdit de supprimer l'unique OWNER d'une équipe", () => {
+    expect(getUserDeletionBlocker("me", { id: "other", soleOwnerTeamCount: 2 })).toBe("userLastOwner");
   });
 });

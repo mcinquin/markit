@@ -71,7 +71,10 @@
     "phraseTextTooLong": "Texte trop long (max {maxPhrase} caractères)",
     "emojiInvalid": "Emoji invalide",
     "adminOnlyPhrases": "Seuls les admins de l'équipe peuvent modifier les phrases",
-    "phraseInUse": "Cette phrase est déjà utilisée dans une grille. Modifie-la plutôt, ou supprime d'abord la grille."
+    "phraseInUse": "Cette phrase est déjà utilisée dans une grille. Modifie-la plutôt, ou supprime d'abord la grille.",
+    "userNotFound": "Utilisateur introuvable",
+    "cannotDeleteSelf": "Tu ne peux pas supprimer ton propre compte",
+    "userLastOwner": "Cet utilisateur est le seul propriétaire de {count, plural, one {# équipe} other {# équipes}}. Transfère la propriété ou supprime l'équipe d'abord."
   },
   "navbar": {
     "accountFallback": "Compte",
@@ -323,7 +326,10 @@
     "confirmRevoke": "Révoquer ce lien d'invitation ?",
     "createFailed": "Impossible de générer l'invitation",
     "deleteFailed": "Impossible de supprimer l'invitation",
-    "copyFailed": "Copie impossible depuis ce navigateur"
+    "copyFailed": "Copie impossible depuis ce navigateur",
+    "confirmDeleteUser": "Supprimer le compte de « {name} » ? Ses appartenances aux équipes, cases cochées et bingos seront supprimés. Ses équipes et grilles sont conservées. Cette action est définitive.",
+    "deleteUserLabel": "Supprimer le compte de {name}",
+    "deleteUserFailed": "Impossible de supprimer l'utilisateur"
   },
   "dates": {
     "relative": {

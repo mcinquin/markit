@@ -72,3 +72,20 @@ export function canRemoveMember(
 export function canRegenerateInviteCode(actor: TeamActor): boolean {
   return hasTeamRole(actor, "OWNER");
 }
+
+/** Raison pour laquelle un admin du site ne peut pas supprimer un compte. */
+export type UserDeletionBlocker = "cannotDeleteSelf" | "userLastOwner";
+
+/**
+ * Suppression d'un compte par un admin du site : `null` si autorisée, sinon la raison du refus.
+ * Un admin ne supprime pas son propre compte : il reste donc toujours au moins un admin.
+ * `soleOwnerTeamCount` = nombre d'équipes dont la cible est l'unique OWNER (elles resteraient sans propriétaire).
+ */
+export function getUserDeletionBlocker(
+  actorId: string,
+  target: { id: string; soleOwnerTeamCount: number }
+): UserDeletionBlocker | null {
+  if (target.id === actorId) return "cannotDeleteSelf";
+  if (target.soleOwnerTeamCount > 0) return "userLastOwner";
+  return null;
+}

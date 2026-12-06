@@ -71,7 +71,10 @@
     "phraseTextTooLong": "Text too long (max {maxPhrase} characters)",
     "emojiInvalid": "Invalid emoji",
     "adminOnlyPhrases": "Only team admins can edit phrases",
-    "phraseInUse": "This phrase is already used in a card. Edit it instead, or delete the card first."
+    "phraseInUse": "This phrase is already used in a card. Edit it instead, or delete the card first.",
+    "userNotFound": "User not found",
+    "cannotDeleteSelf": "You cannot delete your own account",
+    "userLastOwner": "This user is the only owner of {count, plural, one {# team} other {# teams}}. Transfer ownership or delete the team first."
   },
   "navbar": {
     "accountFallback": "Account",
@@ -323,7 +326,10 @@
     "confirmRevoke": "Revoke this invitation link?",
     "createFailed": "Unable to generate the invitation",
     "deleteFailed": "Unable to delete the invitation",
-    "copyFailed": "Copy is not supported in this browser"
+    "copyFailed": "Copy is not supported in this browser",
+    "confirmDeleteUser": "Delete the account of “{name}”? Their team memberships, checked cells and bingos will be deleted. Their teams and cards are kept. This cannot be undone.",
+    "deleteUserLabel": "Delete the account of {name}",
+    "deleteUserFailed": "Unable to delete the user"
   },
   "dates": {
     "relative": {
