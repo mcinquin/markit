@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # ── Étape 1 : dépendances ─────────────────────────────────────────────────────
-FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS deps
+FROM node:26.15-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS deps
 WORKDIR /app
 
 RUN --mount=type=cache,target=/var/cache/apk \
@@ -32,7 +32,7 @@ RUN node scripts/docker-copy-deps.mjs /app/.docker-tools \
   prisma @prisma/client @prisma/adapter-pg bcryptjs dotenv
 
 # ── Étape 3 : image de production ─────────────────────────────────────────────
-FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
+FROM node:26.15-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 WORKDIR /app
 
 RUN --mount=type=cache,target=/var/cache/apk \
