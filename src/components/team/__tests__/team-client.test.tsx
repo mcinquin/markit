@@ -126,6 +126,68 @@ describe("TeamClient", () => {
   });
 });
 
+describe("TeamClient — parties", () => {
+  let fetchMock: ReturnType<typeof mockFetch>;
+  const playedAt = "2026-01-01T10:00:00.000Z";
+
+  beforeEach(() => {
+    fetchMock = mockFetch();
+    jest.spyOn(window, "confirm").mockReturnValue(true);
+  });
+
+  it("lance une partie sans confirmation si aucune n'est en cours", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ id: "c1", isActive: true, playedAt, endedCardIds: [] })
+    );
+    renderWithIntl(<TeamClient team={team} initialCards={cards} actor={member} />);
+
+    await userEvent.click(within(cardItem("Grille c1")).getByRole("button", { name: "Lancer la partie" }));
+
+    expect(window.confirm).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledWith("/api/cards/c1", expect.objectContaining({ method: "PATCH" }));
+    expect(sentJson(fetchMock)).toEqual({ isActive: true });
+    expect(within(cardItem("Grille c1")).getByText("En cours")).toBeInTheDocument();
+    expect(within(cardItem("Grille c1")).getByRole("button", { name: "Terminer la partie" })).toBeInTheDocument();
+  });
+
+  it("confirme puis remplace la partie en cours", async () => {
+    const initial = [{ ...cards[0], isActive: true, playedAt: new Date(playedAt) }, cards[1]];
+    fetchMock.mockResolvedValue(
+      jsonResponse({ id: "c2", isActive: true, playedAt, endedCardIds: ["c1"] })
+    );
+    renderWithIntl(<TeamClient team={team} initialCards={initial} actor={member} />);
+
+    await userEvent.click(within(cardItem("Grille c2")).getByRole("button", { name: "Lancer la partie" }));
+
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("Grille c1"));
+    expect(within(cardItem("Grille c2")).getByText("En cours")).toBeInTheDocument();
+    expect(within(cardItem("Grille c1")).getByText("Terminée")).toBeInTheDocument();
+  });
+
+  it("termine une partie après confirmation", async () => {
+    const initial = [{ ...cards[0], isActive: true, playedAt: new Date(playedAt) }, cards[1]];
+    fetchMock.mockResolvedValue(
+      jsonResponse({ id: "c1", isActive: false, playedAt, endedCardIds: [] })
+    );
+    renderWithIntl(<TeamClient team={team} initialCards={initial} actor={member} />);
+
+    await userEvent.click(within(cardItem("Grille c1")).getByRole("button", { name: "Terminer la partie" }));
+
+    expect(sentJson(fetchMock)).toEqual({ isActive: false });
+    expect(within(cardItem("Grille c1")).getByText("Terminée")).toBeInTheDocument();
+  });
+
+  it("garde l'état et affiche l'erreur si l'API refuse", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ error: "Modification concurrente" }, 409));
+    renderWithIntl(<TeamClient team={team} initialCards={cards} actor={member} />);
+
+    await userEvent.click(within(cardItem("Grille c1")).getByRole("button", { name: "Lancer la partie" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Modification concurrente");
+    expect(within(cardItem("Grille c1")).queryByText("En cours")).not.toBeInTheDocument();
+  });
+});
+
 describe("TeamClient — membres", () => {
   let fetchMock: ReturnType<typeof mockFetch>;
 

@@ -14,6 +14,7 @@ import {
 } from "@/lib/authz-rules";
 import { formatDistanceToNow } from "@/app/dashboard/utils/date";
 import type { TeamCardSummary, TeamOverview } from "@/lib/data";
+import { getGameStatus, type GameStateUpdate } from "@/lib/game-status";
 import { TeamMembers } from "./team-members";
 
 type Props = {
@@ -31,10 +32,24 @@ function getProgress(card: TeamCardSummary): number {
   return Math.round((getCheckedCount(card) / card.cells.length) * 100);
 }
 
-/** Vue d'une équipe : code d'invitation, membres, liste des grilles, suppressions. */
+/** Confirmation avant de lancer / terminer une partie (`null` : pas de confirmation). */
+function getGameConfirmation(
+  card: TeamCardSummary,
+  activeCard: TeamCardSummary | undefined,
+  tGame: ReturnType<typeof useTranslations<"game">>
+): string | null {
+  if (card.isActive) return tGame("confirmEnd", { label: card.label });
+  if (activeCard) {
+    return tGame("confirmStartReplacing", { label: card.label, current: activeCard.label });
+  }
+  return null;
+}
+
+/** Vue d'une équipe : code d'invitation, membres, liste des grilles, parties, suppressions. */
 export function TeamClient({ team, initialCards, actor }: Props) {
   const router = useRouter();
   const t = useTranslations("team");
+  const tGame = useTranslations("game");
   const tCommon = useTranslations("common");
   const tApi = useTranslations("apiClient");
   const tDates = useTranslations("dates.relative");
@@ -44,6 +59,7 @@ export function TeamClient({ team, initialCards, actor }: Props) {
   const [regeneratingInvite, setRegeneratingInvite] = useState(false);
   const [deletingTeam, setDeletingTeam] = useState(false);
   const [deletingCardId, setDeletingCardId] = useState<string | null>(null);
+  const [updatingGameId, setUpdatingGameId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   async function copyInviteCode() {
@@ -107,6 +123,33 @@ export function TeamClient({ team, initialCards, actor }: Props) {
       return;
     }
     setCards((prev) => prev.filter((c) => c.id !== card.id));
+  }
+
+  async function toggleGame(card: TeamCardSummary) {
+    const activeCard = cards.find((c) => c.isActive && c.id !== card.id);
+    const question = getGameConfirmation(card, activeCard, tGame);
+    if (question && !confirm(question)) return;
+
+    setUpdatingGameId(card.id);
+    setError("");
+    const result = await apiRequest<GameStateUpdate>(`/api/cards/${card.id}`, {
+      method: "PATCH",
+      json: { isActive: !card.isActive },
+      fallbackError: tGame("updateFailed"),
+      networkError: tApi("network"),
+    });
+    setUpdatingGameId(null);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    const { id, isActive, playedAt, endedCardIds } = result.data;
+    setCards((prev) =>
+      prev.map((c) => {
+        if (c.id === id) return { ...c, isActive, playedAt: playedAt ? new Date(playedAt) : null };
+        return endedCardIds.includes(c.id) ? { ...c, isActive: false } : c;
+      })
+    );
   }
 
   const memberCount = team._count.members;
@@ -190,7 +233,11 @@ export function TeamClient({ team, initialCards, actor }: Props) {
               canDelete={canDeleteCard(actor, card.createdById)}
               isDeleting={deletingCardId === card.id}
               onDelete={() => void deleteCard(card)}
+              isUpdatingGame={updatingGameId === card.id}
+              onToggleGame={() => void toggleGame(card)}
+              gameActionLabel={card.isActive ? tGame("end") : tGame("start")}
               activeLabel={t("active")}
+              endedLabel={tGame("ended")}
               cardMeta={t("cardMeta", {
                 rows: card.rows,
                 cols: card.cols,
@@ -214,7 +261,11 @@ function TeamCardRow({
   canDelete,
   isDeleting,
   onDelete,
+  isUpdatingGame,
+  onToggleGame,
+  gameActionLabel,
   activeLabel,
+  endedLabel,
   cardMeta,
   cellsLabel,
   deleteLabel,
@@ -224,7 +275,11 @@ function TeamCardRow({
   canDelete: boolean;
   isDeleting: boolean;
   onDelete: () => void;
+  isUpdatingGame: boolean;
+  onToggleGame: () => void;
+  gameActionLabel: string;
   activeLabel: string;
+  endedLabel: string;
   cardMeta: string;
   cellsLabel: string;
   deleteLabel: string;
@@ -232,6 +287,7 @@ function TeamCardRow({
   const progress = getProgress(card);
   const checkedCount = getCheckedCount(card);
   const isComplete = progress === 100;
+  const isEnded = getGameStatus(card) === "ended";
 
   return (
     <motion.li
@@ -260,6 +316,7 @@ function TeamCardRow({
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-display text-lg text-ink">{card.label}</h3>
             {card.isActive && <span className="chip-accent">{activeLabel}</span>}
+            {isEnded && <span className="chip">{endedLabel}</span>}
           </div>
           <p className="text-sm text-ink-faint">{cardMeta}</p>
         </div>
@@ -285,6 +342,16 @@ function TeamCardRow({
           </span>
         </div>
       </Link>
+      <button
+        type="button"
+        className={`shrink-0 rounded-sm px-2 py-1 text-xs font-bold ${
+          card.isActive ? "text-ink-muted hover:bg-paper-line/60" : "text-accent hover:bg-accent/10"
+        }`}
+        disabled={isUpdatingGame}
+        onClick={onToggleGame}
+      >
+        {isUpdatingGame ? "…" : gameActionLabel}
+      </button>
       {canDelete && (
         <button
           type="button"
