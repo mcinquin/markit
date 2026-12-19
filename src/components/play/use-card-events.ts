@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { BingoAchievedEvent, CellUpdatedEvent, OnlineMember } from "@/lib/realtime";
+import type {
+  BingoAchievedEvent,
+  CellUpdatedEvent,
+  GameUpdatedEvent,
+  OnlineMember,
+} from "@/lib/realtime";
 
 const FALLBACK_POLL_MS = 3000;
 
@@ -9,6 +14,7 @@ export type CardEventHandlers = {
   onCellUpdated: (event: CellUpdatedEvent) => void;
   onBingoAchieved: (event: BingoAchievedEvent) => void;
   onMembersUpdated: (members: OnlineMember[]) => void;
+  onGameUpdated: (event: GameUpdatedEvent) => void;
   /** Recharge la grille : après une reconnexion, ou en polling si le flux est coupé. */
   onResync: () => void;
 };
@@ -22,7 +28,7 @@ function parseEventData<T>(event: Event): T | null {
 }
 
 /**
- * Abonnement temps réel à une grille via Server-Sent Events, avec reconnexion
+ * Abonnement temps réel à une grille (cases, bingos, présence, état de la partie) via Server-Sent Events, avec reconnexion
  * automatique (EventSource) et polling de secours tant que le flux est coupé.
  */
 export function useCardEvents(cardId: string, handlers: CardEventHandlers) {
@@ -53,6 +59,7 @@ export function useCardEvents(cardId: string, handlers: CardEventHandlers) {
       listen<OnlineMember[]>("members-updated", (data) =>
         handlersRef.current.onMembersUpdated(data)
       );
+      listen<GameUpdatedEvent>("game-updated", (data) => handlersRef.current.onGameUpdated(data));
       source.onopen = () => {
         isConnected = true;
         // Événements manqués pendant la coupure : on resynchronise la grille.

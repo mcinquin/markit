@@ -29,6 +29,7 @@
     "accountNotFound": "Compte introuvable",
     "notFound": "Introuvable",
     "cellNotFound": "Case introuvable",
+    "gameEnded": "La partie est terminée, la grille est verrouillée",
     "memberNotFound": "Membre introuvable",
     "deleteForbidden": "Suppression non autorisée",
     "serverError": "Erreur serveur",
@@ -299,6 +300,18 @@
       "diagonalMain": "Diag ↘",
       "diagonalAnti": "Diag ↗"
     }
+  },
+  "game": {
+    "start": "Lancer la partie",
+    "end": "Terminer la partie",
+    "ended": "Terminée",
+    "endedNotice": "Partie terminée : la grille est verrouillée. Relance-la pour continuer à cocher.",
+    "startedBy": "{name} a lancé la partie",
+    "endedBy": "{name} a terminé la partie",
+    "confirmStart": "Lancer la partie ? Si une autre partie est en cours dans l'équipe, elle sera terminée.",
+    "confirmStartReplacing": "Lancer « {label} » ? La partie en cours « {current} » sera terminée.",
+    "confirmEnd": "Terminer la partie « {label} » ? La grille sera verrouillée.",
+    "updateFailed": "Impossible de changer l'état de la partie"
   },
   "admin": {
     "title": "Administration",

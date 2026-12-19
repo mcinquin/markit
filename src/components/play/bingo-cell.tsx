@@ -12,6 +12,8 @@ type Props = {
   isChecked: boolean;
   isFree: boolean;
   isWinning: boolean;
+  /** Partie terminée : la case ne peut plus être cochée ni décochée. */
+  isLocked?: boolean;
   onClick: () => void;
   cols: number;
   tilt: number;
@@ -40,23 +42,33 @@ function getCornerClassName({ isFree, isChecked, isWinning }: Pick<Props, "isFre
 }
 
 /** Case post-it de la grille de jeu. */
-export function BingoCell({ cell, isChecked, isFree, isWinning, onClick, cols, tilt }: Props) {
+export function BingoCell({
+  cell,
+  isChecked,
+  isFree,
+  isWinning,
+  isLocked = false,
+  onClick,
+  cols,
+  tilt,
+}: Props) {
   const t = useTranslations("play");
   const fontSize = cols <= 4 ? "text-sm" : cols <= 6 ? "text-xs" : "text-[10px]";
   const emojiSize = cols <= 4 ? "text-2xl" : cols <= 6 ? "text-xl" : "text-base";
   const checkedBy = cell.checked[0]?.user.name?.split(" ")[0] || "?";
   const isPopping = isChecked && !isFree;
+  const isInteractive = !isFree && !isLocked;
 
   return (
     <motion.button
       type="button"
       onClick={onClick}
-      disabled={isFree}
+      disabled={!isInteractive}
       aria-pressed={isFree ? undefined : isChecked}
       whileHover={
-        isFree ? undefined : { rotate: tilt - 2, y: -3, scale: 1.02, transition: SPRING }
+        isInteractive ? { rotate: tilt - 2, y: -3, scale: 1.02, transition: SPRING } : undefined
       }
-      whileTap={isFree ? undefined : { scale: 0.94, rotate: tilt + 3, transition: SPRING }}
+      whileTap={isInteractive ? { scale: 0.94, rotate: tilt + 3, transition: SPRING } : undefined}
       animate={
         isPopping
           ? { scale: [0.92, 1.06, 1], rotate: [tilt - 4, tilt + 2, tilt] }
@@ -64,7 +76,7 @@ export function BingoCell({ cell, isChecked, isFree, isWinning, onClick, cols, t
       }
       // Les ressorts ne gèrent que 2 keyframes : le « pop » à 3 étapes passe par un tween
       transition={isPopping ? POP : SPRING}
-      className={`sticky-note relative flex aspect-square flex-col items-center justify-center gap-1 overflow-hidden rounded-sm border p-2 text-center ${getCellClassName({ isFree, isChecked, isWinning })}`}
+      className={`sticky-note relative flex aspect-square flex-col items-center justify-center gap-1 overflow-hidden rounded-sm border p-2 text-center ${getCellClassName({ isFree, isChecked, isWinning })} ${isLocked && !isFree ? "cursor-not-allowed" : ""}`}
     >
       {/* coin post-it */}
       <span
