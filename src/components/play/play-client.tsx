@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { apiRequest } from "@/lib/api-client";
 import { getFreeCenterPosition, getPatternMessage } from "@/lib/bingo";
 import type { PlayCard, PlayCell } from "@/lib/data";
+import { getGameStatus, type GameStateUpdate, type GameStatus } from "@/lib/game-status";
 import type { OnlineMember } from "@/lib/realtime";
 import { BingoCell } from "./bingo-cell";
 import { getCardPatterns, getCheckedCellIds, setCellChecked } from "./card-state";
@@ -28,6 +29,8 @@ type Props = {
 /** Écran de jeu temps réel (Server-Sent Events + polling de secours si le flux tombe). */
 export function PlayClient({ initialCard, currentUser }: Props) {
   const t = useTranslations("play");
+  const tGame = useTranslations("game");
+  const tTeam = useTranslations("team");
   const tApi = useTranslations("apiClient");
   const cardId = initialCard.id;
   const [card, setCard] = useState(initialCard);
@@ -35,12 +38,16 @@ export function PlayClient({ initialCard, currentUser }: Props) {
   const [bingoWinner, setBingoWinner] = useState<string | null>(null);
   const [onlineMembers, setOnlineMembers] = useState<OnlineMember[]>([]);
   const [error, setError] = useState("");
+  const [gameNotice, setGameNotice] = useState("");
+  const [isUpdatingGame, setIsUpdatingGame] = useState(false);
   const windowSize = useWindowSize();
   const hideBingoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const freeCenterPos = getFreeCenterPosition(card);
   const checkedCellIds = useMemo(() => getCheckedCellIds(card), [card]);
   const bingoPatterns = useMemo(() => getCardPatterns(card), [card]);
+  const gameStatus = getGameStatus(card);
+  const isLocked = gameStatus === "ended";
 
   const celebrateBingo = useCallback((userName: string) => {
     if (hideBingoTimer.current) return;
@@ -63,6 +70,10 @@ export function PlayClient({ initialCard, currentUser }: Props) {
     },
     onBingoAchieved: ({ userName }) => celebrateBingo(userName),
     onMembersUpdated: setOnlineMembers,
+    onGameUpdated: ({ isActive, playedAt, userName }) => {
+      setCard((prev) => ({ ...prev, isActive, playedAt: playedAt ? new Date(playedAt) : null }));
+      setGameNotice(tGame(isActive ? "startedBy" : "endedBy", { name: userName }));
+    },
     onResync: () => void refreshCard(),
   });
 
@@ -74,8 +85,32 @@ export function PlayClient({ initialCard, currentUser }: Props) {
     []
   );
 
+  async function handleToggleGame() {
+    const isStarting = !card.isActive;
+    const question = isStarting
+      ? tGame("confirmStart")
+      : tGame("confirmEnd", { label: card.label });
+    if (!confirm(question)) return;
+
+    setIsUpdatingGame(true);
+    setError("");
+    const result = await apiRequest<GameStateUpdate>(`/api/cards/${cardId}`, {
+      method: "PATCH",
+      json: { isActive: isStarting },
+      fallbackError: tGame("updateFailed"),
+      networkError: tApi("network"),
+    });
+    setIsUpdatingGame(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    const { isActive, playedAt } = result.data;
+    setCard((prev) => ({ ...prev, isActive, playedAt: playedAt ? new Date(playedAt) : null }));
+  }
+
   async function handleCellClick(cell: PlayCell) {
-    if (cell.position === freeCenterPos) return;
+    if (cell.position === freeCenterPos || isLocked) return;
 
     const isNowChecked = !checkedCellIds.has(cell.id);
     const nextCard = setCellChecked(
@@ -195,6 +230,24 @@ export function PlayClient({ initialCard, currentUser }: Props) {
       )}
 
       <div className="mx-auto max-w-5xl px-4 py-6">
+        <GameControls
+          status={gameStatus}
+          statusLabel={gameStatus === "active" ? tTeam("active") : tGame("ended")}
+          actionLabel={card.isActive ? tGame("end") : tGame("start")}
+          isUpdating={isUpdatingGame}
+          onToggle={() => void handleToggleGame()}
+        />
+
+        {gameNotice && (
+          <p role="status" className="mb-4 text-sm font-semibold text-ink-muted">
+            {gameNotice}
+          </p>
+        )}
+
+        {isLocked && (
+          <p className="surface mb-4 text-sm font-semibold text-ink-muted">{tGame("endedNotice")}</p>
+        )}
+
         {error && (
           <p role="alert" className="mb-4 text-sm font-semibold text-danger">
             {error}
@@ -212,6 +265,7 @@ export function PlayClient({ initialCard, currentUser }: Props) {
               isChecked={checkedCellIds.has(cell.id)}
               isFree={cell.position === freeCenterPos}
               isWinning={winningPositions.has(cell.position)}
+              isLocked={isLocked}
               onClick={() => void handleCellClick(cell)}
               cols={card.cols}
               tilt={index % 3 === 0 ? -1.5 : index % 3 === 1 ? 1.2 : -0.6}
@@ -234,6 +288,37 @@ export function PlayClient({ initialCard, currentUser }: Props) {
           </p>
         </div>
       </div>
+    </div>
+  );
+}
+
+function GameControls({
+  status,
+  statusLabel,
+  actionLabel,
+  isUpdating,
+  onToggle,
+}: {
+  status: GameStatus;
+  statusLabel: string;
+  actionLabel: string;
+  isUpdating: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        {status === "active" && <span className="chip-accent">{statusLabel}</span>}
+        {status === "ended" && <span className="chip">{statusLabel}</span>}
+      </div>
+      <button
+        type="button"
+        onClick={onToggle}
+        disabled={isUpdating}
+        className={status === "active" ? "btn-secondary py-2 text-sm" : "btn-primary py-2 text-sm"}
+      >
+        {isUpdating ? "…" : actionLabel}
+      </button>
     </div>
   );
 }

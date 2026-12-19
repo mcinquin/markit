@@ -14,11 +14,19 @@ export type BingoAchievedEvent = {
 
 export type OnlineMember = { id: string; name: string };
 
+/** Partie lancée (`isActive: true`) ou terminée ; `playedAt` en ISO 8601. */
+export type GameUpdatedEvent = {
+  isActive: boolean;
+  playedAt: string | null;
+  userName: string;
+};
+
 /** Événements diffusés aux joueurs d'une grille (nom = champ `event:` SSE). */
 export type RealtimeEvent =
   | { type: "cell-updated"; data: CellUpdatedEvent }
   | { type: "bingo-achieved"; data: BingoAchievedEvent }
-  | { type: "members-updated"; data: OnlineMember[] };
+  | { type: "members-updated"; data: OnlineMember[] }
+  | { type: "game-updated"; data: GameUpdatedEvent };
 
 type RealtimeListener = (event: RealtimeEvent) => void;
 
@@ -102,6 +110,11 @@ export function emitCellUpdated(cardId: string, event: CellUpdatedEvent) {
  */
 export function emitBingoAchieved(cardId: string, event: BingoAchievedEvent) {
   publish(cardId, { type: "bingo-achieved", data: event });
+}
+
+/** Diffuse le lancement ou la fin d'une partie à tous les joueurs de la grille. */
+export function emitGameUpdated(cardId: string, event: GameUpdatedEvent) {
+  publish(cardId, { type: "game-updated", data: event });
 }
 
 /** Sérialise un événement au format Server-Sent Events. */
