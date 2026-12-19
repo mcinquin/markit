@@ -20,6 +20,7 @@ export const playCardSelect = {
   cols: true,
   freeCenter: true,
   isActive: true,
+  playedAt: true,
   team: { select: { id: true, name: true } },
   cells: {
     orderBy: { position: "asc" },

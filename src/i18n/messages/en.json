@@ -29,6 +29,7 @@
     "accountNotFound": "Account not found",
     "notFound": "Not found",
     "cellNotFound": "Cell not found",
+    "gameEnded": "The game is over, the card is locked",
     "memberNotFound": "Member not found",
     "deleteForbidden": "You are not allowed to delete this",
     "serverError": "Server error",
@@ -299,6 +300,18 @@
       "diagonalMain": "Diag ↘",
       "diagonalAnti": "Diag ↗"
     }
+  },
+  "game": {
+    "start": "Start game",
+    "end": "End game",
+    "ended": "Ended",
+    "endedNotice": "Game over: the card is locked. Start it again to keep ticking.",
+    "startedBy": "{name} started the game",
+    "endedBy": "{name} ended the game",
+    "confirmStart": "Start the game? If another game is in progress in this team, it will be ended.",
+    "confirmStartReplacing": "Start “{label}”? The game in progress “{current}” will be ended.",
+    "confirmEnd": "End the game “{label}”? The card will be locked.",
+    "updateFailed": "Unable to change the game state"
   },
   "admin": {
     "title": "Administration",

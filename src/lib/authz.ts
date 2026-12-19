@@ -40,6 +40,7 @@ export async function getCardIfMember(userId: string, cardId: string) {
       cols: true,
       freeCenter: true,
       isActive: true,
+      playedAt: true,
     },
   });
   if (!card) return null;

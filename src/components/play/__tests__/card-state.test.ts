@@ -9,6 +9,7 @@ function makeCard(checkedIds: string[] = []): PlayCard {
     cols: 3,
     freeCenter: true,
     isActive: true,
+    playedAt: new Date("2026-01-01T10:00:00.000Z"),
     team: { id: "team", name: "Équipe" },
     cells: Array.from({ length: 9 }, (_, position) => {
       const id = `cell-${position}`;

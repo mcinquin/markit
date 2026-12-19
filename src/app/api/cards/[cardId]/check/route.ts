@@ -4,6 +4,7 @@ import { requireApiAccountReady } from "@/lib/api-auth";
 import { persistNewBingos } from "@/lib/bingo-achievements";
 import { prisma } from "@/lib/prisma";
 import { getCardIfMember } from "@/lib/authz";
+import { getGameStatus } from "@/lib/game-status";
 import { emitCellUpdated } from "@/lib/realtime";
 import { checkCellSchema } from "@/lib/schemas/card";
 import { parseJsonBody } from "@/lib/schemas/parse";
@@ -19,6 +20,8 @@ export async function POST(req: Request, { params }: RouteContext) {
 
   const access = await getCardIfMember(user.id, cardId);
   if (!access) return apiError("notFound", 404);
+  // Partie terminée : la grille est figée (relancer la partie la déverrouille)
+  if (getGameStatus(access) === "ended") return apiError("gameEnded", 409);
 
   const parsed = await parseJsonBody(req, checkCellSchema);
   if (!parsed.ok) return parsed.response;
