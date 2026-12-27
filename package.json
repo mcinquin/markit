@@ -1,6 +1,6 @@
 {
   "name": "markit",
-  "version": "1.14.3",
+  "version": "1.14.4",
   "private": true,
   "engines": {
     "node": ">=26 <27"
@@ -42,7 +42,7 @@
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.10",
     "framer-motion": "^15.0.3",
-    "next": "16.5.1",
+    "next": "16.5.2",
     "next-auth": "^4.24.13",
     "next-intl": "^4.17.4",
     "pg": "^8.23.1",
@@ -70,11 +70,11 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "eslint": "^10.17.0",
-    "eslint-config-next": "16.5.1",
+    "eslint-config-next": "16.5.2",
     "husky": "^9.1.7",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
-    "lint-staged": "^17.7.0",
+    "lint-staged": "^17.7.1",
     "markdownlint-cli2": "^0.25.0",
     "postcss": "8.5.35",
     "semantic-release": "^26.0.3",
